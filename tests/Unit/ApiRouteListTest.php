@@ -42,4 +42,26 @@ final class ApiRouteListTest extends BaseUnit
 			)
 		);
 	}
+
+	public function testQueryCannotSwitchToAnotherRoute(): void
+	{
+		$apiRouteList = new ApiRouteList('Api');
+		$apiRouteList->addRoutesBySpecification([
+			'/api/devices>GET' => [
+				'path' => '/api/devices',
+				'presenter' => 'Device',
+				'method' => 'GET',
+				'action' => 'list',
+			],
+		] + $this->getSpecification());
+
+		$result = $apiRouteList->match(
+			$this->getRequest(null, '/api/devices?presenter=DeviceRequest&action=create&_type=test&limit=10')
+		);
+
+		$this->tester->assertSame('Api:Device', $result['presenter']);
+		$this->tester->assertSame('list', $result['action']);
+		$this->tester->assertArrayNotHasKey('_type', $result);
+		$this->tester->assertSame('10', $result['limit']);
+	}
 }

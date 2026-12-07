@@ -24,7 +24,7 @@ class BaseUnit extends Unit
 	{
 		$url = new UrlScript('http://www.example.com' . $path, '/');
 		$bodyJson = json_encode($body);
-		return new Request($url, null, null, null, null, $method, null, null, function () use ($bodyJson) {
+		return new Request($url, method: $method, rawBodyCallback: function () use ($bodyJson) {
 			return $bodyJson;
 		});
 	}

@@ -2,6 +2,7 @@
 
 namespace Unit;
 
+use ADT\ApiJsonRouter\ApiRoute;
 use ADT\ApiJsonRouter\Exception\FormatInputException;
 use ADT\ApiJsonRouter\Exception\FormatSchemaException;
 use Nette\Http\Request;
@@ -168,5 +169,64 @@ class ApiRouteTest extends BaseUnit
 
 		$this->assertJsonParametersCount(1, $appRequest);
 		$this->assertRequestHasParamWithValue('_login', 'freediver', $appRequest);
+	}
+
+	public function testQueryCannotOverrideRouteParameters()
+	{
+		$route = $this->getRoute(null);
+
+		$request = $this->getRequest(
+			null,
+			'/api/item?presenter=Other&action=delete&method=DELETE&post[a]=1&files[b]=2&page=2'
+		);
+
+		$appRequest = $route->match($request);
+
+		$this->tester->assertSame('Item', $appRequest['presenter']);
+		$this->tester->assertSame('getItem', $appRequest['action']);
+		$this->tester->assertSame('GET', $appRequest['method']);
+		$this->tester->assertSame([], $appRequest['post']);
+		$this->tester->assertSame([], $appRequest['files']);
+		$this->tester->assertSame('2', $appRequest['page']);
+	}
+
+	public function testQueryCannotSupplyBodyParameters()
+	{
+		$route = $this->getRoute([
+			'type' => 'object',
+			'properties' => [
+				'login' => [
+					'type' => 'string',
+					'maxLength' => 5,
+				],
+				'note' => [
+					'type' => 'string',
+				],
+			],
+		]);
+
+		$request = $this->getRequest(
+			['login' => 'abc'],
+			'/api/item?_login=overridden&_note=' . str_repeat('x', 10) . '&_other=1'
+		);
+
+		$appRequest = $route->match($request);
+
+		$this->tester->assertSame('abc', $appRequest['_login']);
+		$this->tester->assertArrayNotHasKey('_note', $appRequest);
+		$this->tester->assertArrayNotHasKey('_other', $appRequest);
+	}
+
+	public function testPathParameterStillWinsOverQuery()
+	{
+		$route = new ApiRoute('/api/item/<id>', 'Item', [
+			'methods' => ['GET' => 'getItem'],
+			'parameters' => ['id' => ['requirement' => '\d+']],
+		]);
+
+		$appRequest = $route->match($this->getRequest(null, '/api/item/5?id=abc'));
+
+		$this->tester->assertSame('5', $appRequest['id']);
+		$this->tester->assertNull($route->match($this->getRequest(null, '/api/item/abc')));
 	}
 }
