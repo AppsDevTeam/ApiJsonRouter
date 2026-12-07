@@ -8,6 +8,16 @@ ApiJsonRouter extends [Contributte api-router](https://github.com/contributte/ap
 
 Standard "draft-2020-12" is used for validation as default.
 
+## Reserved query keys
+
+The router drops these keys from the query string before matching, so they never reach action parameters:
+
+- `presenter`, `action`, `method`, `post`, `files` – values set by the route itself; the query must not switch the request to another presenter or action and skip that route's JSON schema and parameter requirements.
+- `do` – Nette signal; signals have no use on JSON API routes.
+- any key starting with `_` – namespace of body parameters (`_type`, `_email` …), which are validated by the JSON schema only when they come from the body.
+
+Other query parameters work as usual and path parameters (`<uuid>`) still take precedence over the query. The original value stays available via `$httpRequest->getQuery()`.
+
 ## Installation
 
 ```bash

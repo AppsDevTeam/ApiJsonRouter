@@ -15,6 +15,8 @@ use Opis\JsonSchema\Validator;
 
 class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 {
+	private const ROUTE_PARAMETERS = ['presenter', 'action', 'method', 'post', 'files', 'do'];
+
 	protected ?array $bodySchema;
 
 	/**
@@ -79,6 +81,11 @@ class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 	 */
 	public function match(Nette\Http\IRequest $httpRequest): ?array
 	{
+		$httpRequest = $this->withoutRouteParametersInQuery($httpRequest);
+		if ($httpRequest === null) {
+			return null;
+		}
+
 		$result = parent::match($httpRequest);
 
 		if ($result === null || $this->bodySchema === null) {
@@ -104,6 +111,31 @@ class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 		}
 
 		return $result;
+	}
+
+	/**
+	 * contributte/api-router merges the query over the values the route sets itself, so the query
+	 * could switch the presenter and action (skipping the target route's schema and requirements),
+	 * trigger a Nette signal (`do`) or supply body parameters (`_*`) that the JSON schema never validated.
+	 */
+	private function withoutRouteParametersInQuery(Nette\Http\IRequest $httpRequest): ?Nette\Http\IRequest
+	{
+		$query = $httpRequest->getQuery();
+		$allowedQuery = array_filter(
+			$query,
+			fn($key) => !in_array($key, self::ROUTE_PARAMETERS, true) && !str_starts_with((string) $key, '_'),
+			ARRAY_FILTER_USE_KEY
+		);
+
+		if ($allowedQuery === $query) {
+			return $httpRequest;
+		}
+
+		if (!$httpRequest instanceof Nette\Http\Request) {
+			return null;
+		}
+
+		return $httpRequest->withUrl($httpRequest->getUrl()->withQuery($allowedQuery));
 	}
 
 	/**
