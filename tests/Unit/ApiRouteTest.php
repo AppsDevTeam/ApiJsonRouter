@@ -229,4 +229,14 @@ class ApiRouteTest extends BaseUnit
 		$this->tester->assertSame('5', $appRequest['id']);
 		$this->tester->assertNull($route->match($this->getRequest(null, '/api/item/abc')));
 	}
+
+	public function testQueryCannotTriggerSignal()
+	{
+		$route = $this->getRoute(null);
+
+		$appRequest = $route->match($this->getRequest(null, '/api/item?do=delete&page=2'));
+
+		$this->tester->assertArrayNotHasKey('do', $appRequest);
+		$this->tester->assertSame('2', $appRequest['page']);
+	}
 }

@@ -15,7 +15,7 @@ use Opis\JsonSchema\Validator;
 
 class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 {
-	private const ROUTE_PARAMETERS = ['presenter', 'action', 'method', 'post', 'files'];
+	private const ROUTE_PARAMETERS = ['presenter', 'action', 'method', 'post', 'files', 'do'];
 
 	protected ?array $bodySchema;
 
@@ -115,8 +115,8 @@ class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 
 	/**
 	 * contributte/api-router merges the query over the values the route sets itself, so the query
-	 * could switch the presenter and action (skipping the target route's schema and requirements)
-	 * or supply body parameters (`_*`) that the JSON schema never validated.
+	 * could switch the presenter and action (skipping the target route's schema and requirements),
+	 * trigger a Nette signal (`do`) or supply body parameters (`_*`) that the JSON schema never validated.
 	 */
 	private function withoutRouteParametersInQuery(Nette\Http\IRequest $httpRequest): ?Nette\Http\IRequest
 	{
