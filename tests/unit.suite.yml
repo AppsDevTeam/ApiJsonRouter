@@ -3,3 +3,4 @@ modules:
     enabled:
         - Asserts
 bootstrap: bootstrap.php
+path: Unit
