@@ -1,7 +1,9 @@
-FROM php:8.0-cli
+FROM php:8.4-cli
 
-RUN apt-get update && apt-get install -y unzip && curl --fail -sSL https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 
-RUN docker-php-source extract \
-&& pecl install xdebug && docker-php-ext-enable xdebug && echo "xdebug.mode=coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini \
-&& docker-php-source delete
+RUN apt-get update && apt-get install -y --no-install-recommends unzip git \
+	&& rm -rf /var/lib/apt/lists/* \
+	&& install-php-extensions xdebug \
+	&& echo "xdebug.mode=coverage" >> /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
