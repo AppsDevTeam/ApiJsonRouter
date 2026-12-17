@@ -60,27 +60,50 @@ class ApiDocumentation
 
 	protected function documentCall(array $call): void
 	{
-		$this->documentation .= '## ' . $call['title'] . "\n\n";
-		$this->documentation .= $call['description'] . "\n\n";
+		// a route serving several methods may give its values per HTTP method (see RouteSpecification):
+		// then every method gets its own section
+		$methods = array_map('strtoupper', array_values((array) $call['method']));
+		$perMethod = false;
+		foreach (['title', 'description', 'parameters', 'body', 'response'] as $key) {
+			if (isset($call[$key]) && is_array($call[$key]) && RouteSpecification::isMethodMap($call[$key])) {
+				$perMethod = true;
+			}
+		}
+
+		if (!$perMethod || count($methods) === 1) {
+			$this->documentMethods($call, $methods, $methods[0]);
+			return;
+		}
+
+		$first = true;
+		foreach ($methods as $method) {
+			if (!$first) {
+				$this->documentation .= "\n\n";
+			}
+			$first = false;
+			$this->documentMethods($call, [$method], $method);
+		}
+	}
+
+	/**
+	 * @param string[] $methods
+	 */
+	private function documentMethods(array $call, array $methods, string $method): void
+	{
+		$value = fn (string $key): mixed => RouteSpecification::valueForMethod($call, $key, $method);
+
+		$this->documentation .= '## ' . $value('title') . "\n\n";
+		$this->documentation .= $value('description') . "\n\n";
 		$this->documentation .= "**URL**: `" . $call['path'] . "`\n\n";
-		$this->documentation .= "**Method**: " . implode('|', (array) $call['method']);
+		$this->documentation .= "**Method**: " . implode('|', $methods);
 
-		if (!empty($call['parameters'])) {
-			$this->documentation .= "\n\n**Parameters**:\n\n```json\n"
-				. json_encode($call['parameters'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
-				. "\n```";
-		}
-
-		if (!empty($call['body'])) {
-			$this->documentation .= "\n\n**Body**:\n\n```json\n"
-				. json_encode($call['body'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
-				. "\n```";
-		}
-
-		if (!empty($call['response'])) {
-			$this->documentation .= "\n\n**Response**:\n\n```json\n"
-				. json_encode($call['response'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
-				. "\n```";
+		foreach (['parameters' => 'Parameters', 'body' => 'Body', 'response' => 'Response'] as $key => $label) {
+			$data = $value($key);
+			if (!empty($data)) {
+				$this->documentation .= "\n\n**" . $label . "**:\n\n```json\n"
+					. json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+					. "\n```";
+			}
 		}
 	}
 }
