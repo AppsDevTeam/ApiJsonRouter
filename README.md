@@ -109,20 +109,29 @@ class DocsPresenter extends Presenter
 
 ### Several methods on one path
 
-A route that matches the path answers `405 Method Not Allowed` for a method it does not serve, so the next route is never tried. Serve all methods of one path by one route with a list of methods. `action`, `parameters`, `body` and the OpenAPI keys below may then be given per HTTP method:
+One URL may be served by several routes with different HTTP methods, each with its own body schema. `ApiRouteList` tries the routes of the specification in their order (`ApiRouteGroup`); a route matching the URL but not the method does not stop the search, and `405 Method Not Allowed` (listing the methods of all routes matching the URL) is answered only when no route serves the method:
 
 ```php
-'items>PUT,DELETE' => [
+'items>PUT' => [
 	'path' => '/api/v0/items/<id>',
 	'presenter' => 'Item',
-	'method' => ['PUT', 'DELETE'],
-	'action' => ['PUT' => 'upsert', 'DELETE' => 'delete'],
+	'method' => 'PUT',
+	'action' => 'upsert',
 	'parameters' => ['id' => ['type' => 'string', 'requirement' => '(\w|-)+']],
-	'body' => ['PUT' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]]],
+	'body' => ['type' => 'object', 'properties' => ['name' => ['type' => 'string']]],
+],
+'items>DELETE' => [
+	'path' => '/api/v0/items/<id>',
+	'presenter' => 'Item',
+	'method' => 'DELETE',
+	'action' => 'delete',
+	'parameters' => ['id' => ['type' => 'string', 'requirement' => '(\w|-)+']],
 ],
 ```
 
-A method missing in a per-method `body` means no body validation for that method. Do not use `[` and `]` in a `requirement`: contributte/api-router turns them into optional segments of the path mask.
+Alternatively one route with a list of methods; `action`, `parameters`, `body` and the OpenAPI keys below may then be given per HTTP method (`'action' => ['PUT' => 'upsert', 'DELETE' => 'delete']`, `'body' => ['PUT' => [...]]`). A method missing in a per-method `body` means no body validation for that method.
+
+Do not use `[` and `]` in a `requirement`: contributte/api-router turns them into optional segments of the path mask. A regex belongs to `parameters.<name>.requirement`, not into the path (`<id \d+>` is not recognized).
 
 ### OpenAPI specification
 

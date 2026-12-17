@@ -76,6 +76,7 @@ class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 	}
 
 	/**
+	 * @throws ClientException 405 when the path matches but the method does not (resolveMethod())
 	 * @throws FormatInputException
 	 * @throws FormatSchemaException
 	 */
@@ -145,7 +146,8 @@ class ApiRoute extends \Contributte\ApiRouter\ApiRoute
 	{
 		if (!in_array($request->getMethod(), $this->getMethods(), true)) {
 			throw new ClientException(
-				'Allowed methods: ' . implode(', ', $this->getMethods()) . '. Used method: ' . $request->getMethod() . '.',
+				'Allowed methods: ' . implode(', ', $this->getMethods())
+				. '. Used method: ' . $request->getMethod() . '.',
 				Nette\Http\IResponse::S405_MethodNotAllowed
 			);
 		}

@@ -17,9 +17,8 @@ use stdClass;
  * Route keys used besides the routing ones (all optional, the router ignores them):
  * - `api`: API ID; generate() with $api includes only the routes with this ID (one document per API)
  * - `title` (-> summary), `description`, `tags`, `deprecated`, `operationId`, `security`, `responses`
- * Like `body` and `parameters`, every key may be given once or as a map keyed by HTTP method (RouteSpecification);
- * several methods on one path have to be one route with a list of methods, because a route matching the path
- * answers 405 for another method instead of letting the next route match.
+ * Like `body` and `parameters`, every key may be given once or as a map keyed by HTTP method (RouteSpecification).
+ * Operations of one path may come from one route with several methods or from several routes (ApiRouteGroup).
  * - `responses`: [status => ['description' => ..., 'schema' => JSON schema, 'headers' => [...]]]
  *   or [status => ['$ref' => '#/components/responses/...']]
  *
